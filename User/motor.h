@@ -1,0 +1,32 @@
+#ifndef MOTOR_H
+#define MOTOR_H
+    #include <stdint.h>
+    #include "pid.h"
+    typedef struct 
+    {
+        uint8_t pid_flag;                        //pid控制标志，0表示不进行pid计算，1表示进行pid计算
+        float motor_dutyfactor;                   //电机占空比
+        float motor_position_ref;                 //电机目标位置（圈数）
+        float motor_speed_ref;                    //电机目标速度（rpm）
+        float motor_position_fdb;                 //电机反馈位置（已走过的圈数）
+        float motor_speed_fdb;                    //电机范围速度（rpm）
+        volatile PID_t pid_position_control;    //位置环pid结构体
+        volatile PID_t pid_speed_control;       //速度环pid结构体
+    } MOTOR_t;
+
+    extern MOTOR_t motor;
+    extern volatile int32_t encoder_count_last;
+    extern volatile int32_t encoder_count;
+
+    void MOTOR_Init(MOTOR_t * motor);
+    void MOTOR_Enable(MOTOR_t * motor);
+    void MOTOR_SetDirection(uint8_t Direction);
+    void MOTOR_Disable(MOTOR_t * motor);
+    void MOTOR_Position_Control(MOTOR_t * motor);
+    void MOTOR_Speed_Control(MOTOR_t * motor);
+
+    void MOTOR_Speed_30rpm(MOTOR_t * motor);
+    void MOTOR_Stop(MOTOR_t * motor);
+    void MOTOR_Direction_Switch(MOTOR_t * motor);
+    void MOTOR_Speed_60rpm(MOTOR_t * motor);
+#endif
