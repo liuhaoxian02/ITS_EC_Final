@@ -1,5 +1,7 @@
-#ifndef MOTOR_H
-#define MOTOR_H
+#ifndef MOTOR_MG513_H
+#define GEAR_RATIO 30.0f  //减速比
+#define PPR        13.0f  //电机转一圈所产生的脉冲数
+#define MOTOR_MG513_H
     #include <stdint.h>
     #include "pid.h"
     typedef struct 
@@ -12,21 +14,24 @@
         float motor_speed_fdb;                    //电机范围速度（rpm）
         volatile PID_t pid_position_control;    //位置环pid结构体
         volatile PID_t pid_speed_control;       //速度环pid结构体
-    } MOTOR_t;
+    } MOTOR_MG513;
 
-    extern MOTOR_t motor;
+    extern MOTOR_MG513 motor;
     extern volatile int32_t encoder_count_last;
     extern volatile int32_t encoder_count;
 
-    void MOTOR_Init(MOTOR_t * motor);
-    void MOTOR_Enable(MOTOR_t * motor);
+    void MOTOR_Init(MOTOR_MG513 * motor);
+    void MOTOR_Enable(MOTOR_MG513 * motor);
     void MOTOR_SetDirection(uint8_t Direction);
-    void MOTOR_Disable(MOTOR_t * motor);
-    void MOTOR_Position_Control(MOTOR_t * motor);
-    void MOTOR_Speed_Control(MOTOR_t * motor);
+    void MOTOR_Disable(MOTOR_MG513 * motor);
+    void MOTOR_Position_Control(MOTOR_MG513 * motor);
+    void MOTOR_Speed_Control(MOTOR_MG513 * motor);
 
-    void MOTOR_Speed_30rpm(MOTOR_t * motor);
-    void MOTOR_Stop(MOTOR_t * motor);
-    void MOTOR_Direction_Switch(MOTOR_t * motor);
-    void MOTOR_Speed_60rpm(MOTOR_t * motor);
+    void MOTOR_Stop(MOTOR_MG513 * motor, volatile uint8_t * stop_flag);
+    void MOTOR_Direction_Switch(MOTOR_MG513 * motor);
+    void MOTOR_Step_10ms(MOTOR_MG513 * motor, 
+                         volatile int32_t * encoder_count_last,
+                         volatile int32_t * encoder_count,
+                         volatile int32_t * deffer,
+                         volatile int32_t * sum_pulse );
 #endif

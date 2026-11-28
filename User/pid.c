@@ -30,14 +30,14 @@ void PID_Calc_P(volatile PID_t * pid)    //位置式pid
     if(pid->output >  pid->outputMax) 
     {
         pid->output =  pid->outputMax;
-        if(pid->cur_error > 0) pid->integral -= pid->cur_error;
+        if(pid->cur_error > 0) pid->integral -= pid->cur_error; //防止积分项一直累积
     }
     if(pid->output < -pid->outputMax) 
     {
         pid->output = -pid->outputMax;
-        if(pid->cur_error < 0) pid->integral -= pid->cur_error;
+        if(pid->cur_error < 0) pid->integral -= pid->cur_error; //防止积分项一直累积
     }
-    if(fabs(pid->output) < pid->outputMin) 
+    if(fabsf(pid->output) < pid->outputMin) 
     pid->output = 0;
 }
 
@@ -52,4 +52,16 @@ void PID_Calc_I(volatile PID_t * pid)   //增量式pid
 
     if(pid->output >  pid->outputMax) pid->output =  pid->outputMax;
     if(pid->output < -pid->outputMax) pid->output = -pid->outputMax;
+}
+
+void PID_Reset(volatile PID_t * pid)
+{
+    pid->cur_error = 0;
+    pid->error[0] = 0;
+    pid->error[1] = 0;
+    pid->integral = 0;
+
+    pid->ref = 0;
+    pid->fdb = 0;
+    pid->output = 0;
 }

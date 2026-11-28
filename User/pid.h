@@ -18,4 +18,5 @@
     void PID_Param_Init(volatile PID_t * pid, float kp, float ki, float kd, float maxOut);
     void PID_Calc_P(volatile PID_t * pid);
     void PID_Calc_I(volatile PID_t * pid);
+    void PID_Reset(volatile PID_t * pid);
 #endif
