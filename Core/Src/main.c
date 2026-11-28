@@ -27,11 +27,13 @@
 /* USER CODE BEGIN Includes */
 #include "Motor_MG513.h"
 #include <math.h>
+#include "Motor_MG996R.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
 MOTOR_MG513 motor;
+MOTOR_MG996R MG996R;
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -47,12 +49,16 @@ MOTOR_MG513 motor;
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+//MG513模块
 volatile uint8_t encoder_count_10ms = 0; 
 volatile int32_t encoder_count_last = 0;
 volatile int32_t encoder_count = 0;
 volatile int32_t deffer;    //每10ms对应的脉冲差
 volatile int32_t sum_pulse; //记录累积的脉冲数，用以求得motor_position_fdb
 volatile uint8_t stop_flag = 0; //0时标志着MOTOR_Stop函数没有调用，1标志着MOTOR_Stop函数调用
+
+//MG996R模块
+volatile uint8_t read_count_20ms = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -166,6 +172,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef * htim)
 {
   if(htim->Instance == TIM4)  //定时器4对应1ms进入中断一次
   {
+    //编码器计数获取当前已经走过的圈数和当前的速度rpm
     encoder_count_10ms++;
     if(encoder_count_10ms >= 10)
     {
@@ -174,6 +181,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef * htim)
       MOTOR_Speed_Control(&motor);
     }
 
+    //检测是否需要刹车停止
     if(stop_flag == 1)
     {
       if(fabsf(motor.motor_speed_fdb) <= 2.0f)
@@ -181,6 +189,14 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef * htim)
         MOTOR_Disable(&motor);
         stop_flag = 0;
       }
+    }
+
+    //MG996R检测
+    read_count_20ms++;
+    if(read_count_20ms >= 20)
+    {
+      read_count_20ms = 0;
+
     }
   }
 }
