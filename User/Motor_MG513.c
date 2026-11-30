@@ -36,6 +36,7 @@ void MOTOR_Enable(MOTOR_MG513 * motor)
     __HAL_TIM_SET_COUNTER(&htim2, 0);   //设置cnt为0，从零开始计数
     encoder_count_last = 0;
     motor->motor_position_fdb = 0.0f;
+    motor->pid_flag = 1;
 
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, (uint32_t)motor->motor_dutyfactor);
 }
@@ -62,6 +63,7 @@ void MOTOR_SetDirection(uint8_t Direction)
          将AIN1,AIN2对应串口设置为低电平使其停止转动*/
 void MOTOR_Disable(MOTOR_MG513 * motor) 
 {
+    motor->pid_flag = 0;
     HAL_GPIO_WritePin(STBY_GPIO_Port, STBY_Pin, GPIO_PIN_RESET);
     PID_Reset(&motor->pid_position_control);
     PID_Reset(&motor->pid_speed_control);

@@ -28,12 +28,14 @@
 #include "Motor_MG513.h"
 #include <math.h>
 #include "Motor_MG996R.h"
+#include "Motor_Stepper.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
 MOTOR_MG513 motor;
 MOTOR_MG996R MG996R;
+MOTOR_Stepper stepper;
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -59,6 +61,9 @@ volatile uint8_t stop_flag = 0; //0时标志着MOTOR_Stop函数没有调用，1�
 
 //MG996R模块
 volatile uint8_t read_count_20ms = 0;
+
+//步进电机模块
+volatile uint8_t Stepper_count_gap = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/

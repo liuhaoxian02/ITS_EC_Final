@@ -29,7 +29,7 @@
 
     void MOTOR_Stop(MOTOR_MG513 * motor, volatile uint8_t * stop_flag);
     void MOTOR_Direction_Switch(MOTOR_MG513 * motor);
-    void MOTOR_Step_10ms(MOTOR_MG513 * motor, 
+    void MOTOR_Step_10ms(     MOTOR_MG513 * motor, 
                          volatile int32_t * encoder_count_last,
                          volatile int32_t * encoder_count,
                          volatile int32_t * deffer,
