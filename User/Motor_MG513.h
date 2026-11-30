@@ -12,7 +12,7 @@
         volatile float motor_speed_ref;             //电机目标速度（rpm）
         volatile float motor_position_fdb;          //电机反馈位置（已走过的圈数）
         volatile float motor_speed_fdb;             //电机范围速度（rpm）
-        volatile int32_t sum_pulse;
+        volatile int32_t sum_pulse;                 //总的脉冲数，用来计算当前速度rpm和已经走过的圈数
         volatile PID_t pid_position_control;        //位置环pid结构体
         volatile PID_t pid_speed_control;           //速度环pid结构体
     } MOTOR_MG513;

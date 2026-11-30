@@ -25,8 +25,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "Motor_MG513.h"
 #include <math.h>
+#include "Motor_MG513.h"
 #include "Motor_MG996R.h"
 #include "Motor_Stepper.h"
 /* USER CODE END Includes */
@@ -52,17 +52,17 @@ MOTOR_Stepper stepper;
 
 /* USER CODE BEGIN PV */
 //MG513模块
-volatile uint8_t encoder_count_10ms = 0; 
-volatile int32_t encoder_count_last = 0;
-volatile int32_t encoder_count = 0;
-volatile int32_t deffer;    //每10ms对应的脉冲差
-volatile uint8_t stop_flag = 0; //0时标志着MOTOR_Stop函数没有调用，1标志着MOTOR_Stop函数调用
+volatile uint8_t encoder_count_10ms = 0;  //每10ms进行一次MG513的运算
+volatile int32_t encoder_count_last = 0;  //编码器TIM2上次的计数值
+volatile int32_t encoder_count = 0;       //当前计数值
+volatile int32_t deffer;                  //每10ms对应的脉冲差
+volatile uint8_t stop_flag = 0;           //0时标志着MOTOR_Stop函数没有调用，1标志着MOTOR_Stop函数调用
 
 //MG996R模块
-volatile uint8_t read_count_20ms = 0;
+volatile uint8_t read_count_20ms = 0;     //每20ms进行一次MG996R的运算
 
 //步进电机模块
-volatile uint8_t Stepper_count_gap = 0;
+volatile uint8_t Stepper_count_gap = 0;   //半个脉动周期，电平跳变的时间
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -112,12 +112,21 @@ int main(void)
   MX_TIM4_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
+  read_count_20ms = 0;
+  Stepper_count_gap = 0;
+
+  //步进电机模块初始化和使能
+  Stepper_Init(&stepper);
+  Stepper_Enable();
+
+  //MG996R模块初始化和使能
+  MG996R_Init(&MG996R);
+
+  //MG513模块初始化和使能
   MOTOR_Init(&motor);
   encoder_count_10ms = 0;
   stop_flag = 0; 
   MOTOR_Enable(&motor);
-
-  // motor.motor_speed_ref = 30.0f;  //测试
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -175,19 +184,19 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef * htim)
 {
   if(htim->Instance == TIM4)  //定时器4对应1ms进入中断一次
   {
-    //编码器计数获取当前已经走过的圈数和当前的速度rpm
+    //每10ms进行一次MG513的扫描并进行速度控制
     encoder_count_10ms++;
     if(encoder_count_10ms >= 10)
     {
       encoder_count_10ms = 0;
-      MOTOR_Step_10ms(&motor, &encoder_count_last, &encoder_count, &deffer);
-      if(motor.sum_pulse == 1)
+      MOTOR_Step_10ms(&motor, &encoder_count_last, &encoder_count, &deffer);  //编码器计数获取当前已经走过的圈数和当前的速度rpm
+      if(motor.pid_flag == 1)  //只有pid_flag为1时进行pid计算
       {
-        if(stop_flag == 1)
+        if(stop_flag == 1)  //停止时进行减速
         {
           MOTOR_Speed_Control(&motor);
         } 
-        else
+        else  //不停止时正常串级pid进行速度控制
         {
           MOTOR_Position_Control(&motor);
         }
@@ -197,7 +206,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef * htim)
     //检测是否需要刹车停止
     if(stop_flag == 1)
     {
-      if(fabsf(motor.motor_speed_fdb) <= 2.0f)
+      if(fabsf(motor.motor_speed_fdb) <= 2.0f)  //先减速到固定速度再停止，防止抖动
       {
         MOTOR_Disable(&motor);
         stop_flag = 0;
@@ -209,8 +218,12 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef * htim)
     if(read_count_20ms >= 20)
     {
       read_count_20ms = 0;
-
+      MG996R_Revolve(&MG996R);
     }
+
+    //步进电机检测
+    Stepper_count_gap++;
+    Stepper_Servo(&stepper, &Stepper_count_gap);
   }
 }
 /* USER CODE END 4 */

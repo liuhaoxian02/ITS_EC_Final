@@ -4,10 +4,10 @@
     
     typedef struct 
     {
-        volatile uint8_t  revolve_flag;
-        volatile uint16_t crr_MG996R;
-        volatile float    target_angle;
-        volatile float    current_angle;
+        volatile uint8_t  revolve_flag;     //旋转标志位
+        volatile uint16_t crr_MG996R;       //待设置的crr值，用以设置占空比
+        volatile float    target_angle;     //目标角度
+        volatile float    current_angle;    //当前角度
     } MOTOR_MG996R;
 
     extern MOTOR_MG996R MG996R;

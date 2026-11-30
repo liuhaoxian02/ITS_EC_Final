@@ -3,10 +3,10 @@
     #include <stdint.h>
     typedef struct 
     {
-        volatile uint8_t direction;
-        volatile float target_angle;
-        volatile float current_steps;
-        volatile float speed;
+        volatile uint8_t direction;     //旋转的方向
+        volatile float target_angle;    //目标角度（要转换成高度）
+        volatile float current_steps;   //当前角度（要转换成高度）
+        volatile float speed;           //目标速度（单位°/s）
     } MOTOR_Stepper;
 
     extern MOTOR_Stepper stepper;
