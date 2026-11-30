@@ -9,7 +9,7 @@
         volatile float speed;
     } MOTOR_Stepper;
 
-    extern MOTOR_Stepper Stepper;
+    extern MOTOR_Stepper stepper;
 
     void Stepper_Init(MOTOR_Stepper * motor);
     void Stepper_Enable();

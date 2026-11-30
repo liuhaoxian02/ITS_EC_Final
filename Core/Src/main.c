@@ -56,7 +56,6 @@ volatile uint8_t encoder_count_10ms = 0;
 volatile int32_t encoder_count_last = 0;
 volatile int32_t encoder_count = 0;
 volatile int32_t deffer;    //每10ms对应的脉冲差
-volatile int32_t sum_pulse; //记录累积的脉冲数，用以求得motor_position_fdb
 volatile uint8_t stop_flag = 0; //0时标志着MOTOR_Stop函数没有调用，1标志着MOTOR_Stop函数调用
 
 //MG996R模块
@@ -114,12 +113,11 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
   MOTOR_Init(&motor);
-  sum_pulse = 0;  //清除上次残留MOTOR_Init(&motor);
   encoder_count_10ms = 0;
   stop_flag = 0; 
   MOTOR_Enable(&motor);
 
-  motor.motor_speed_ref = 30.0f;  //测试
+  // motor.motor_speed_ref = 30.0f;  //测试
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -182,8 +180,18 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef * htim)
     if(encoder_count_10ms >= 10)
     {
       encoder_count_10ms = 0;
-      MOTOR_Step_10ms(&motor, &encoder_count_last, &encoder_count, &deffer, &sum_pulse);
-      MOTOR_Speed_Control(&motor);
+      MOTOR_Step_10ms(&motor, &encoder_count_last, &encoder_count, &deffer);
+      if(motor.sum_pulse == 1)
+      {
+        if(stop_flag == 1)
+        {
+          MOTOR_Speed_Control(&motor);
+        } 
+        else
+        {
+          MOTOR_Position_Control(&motor);
+        }
+      }
     }
 
     //检测是否需要刹车停止

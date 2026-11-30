@@ -14,6 +14,7 @@ void MOTOR_Init(MOTOR_MG513 * motor)
     motor->motor_speed_ref = 0.0f;
     motor->motor_position_fdb = 0.0f;
     motor->motor_speed_fdb = 0.0f;
+    motor->sum_pulse = 0.0f;
     
     PID_Param_Init(&motor->pid_position_control, 35.0f, 0.0f, 0.0f, 150.0f);
     PID_Param_Init(&motor->pid_speed_control, 0.0f, 0.6f, 0.0f, 999.0f);
@@ -24,9 +25,10 @@ void MOTOR_Init(MOTOR_MG513 * motor)
          给对应cnt，arr，crr分别赋初值为0，0，motor->dutyfactor*/
 void MOTOR_Enable(MOTOR_MG513 * motor)  
 {
-    HAL_GPIO_WritePin(STBY_GPIO_Port, STBY_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(STBY_GPIO_Port, STBY_Pin, GPIO_PIN_SET);  //使能并且初始化两个pid结构体
     PID_Reset(&motor->pid_position_control);
     PID_Reset(&motor->pid_speed_control);
+    motor->sum_pulse = 0;
 
     HAL_TIM_Encoder_Start(&htim2, TIM_CHANNEL_ALL);  //MG513编码器
     HAL_TIM_Base_Start_IT(&htim4);
@@ -139,8 +141,7 @@ void MOTOR_Direction_Switch(MOTOR_MG513 * motor)
 void MOTOR_Step_10ms(MOTOR_MG513 * motor, 
                      volatile int32_t * encoder_count_last,
                      volatile int32_t * encoder_count,
-                     volatile int32_t * deffer,
-                     volatile int32_t * sum_pulse )
+                     volatile int32_t * deffer)
 {
       *encoder_count = __HAL_TIM_GET_COUNTER(&htim2);  //读取当前TIM2的cnt，对应四倍频计数
 
@@ -159,6 +160,6 @@ void MOTOR_Step_10ms(MOTOR_MG513 * motor,
 
       *encoder_count_last = *encoder_count;
       motor->motor_speed_fdb = (float)(*deffer * (1500.0f / (PPR*GEAR_RATIO)));   //转化为此计算形式减小误差累积，单位是rpm
-      *sum_pulse += *deffer;  //先用sum_pulse接受总脉冲数，再求motor_position_fdb，减小误差累积
-      motor->motor_position_fdb = *sum_pulse*1.0f / (PPR * GEAR_RATIO * 4.0f);  //计算position_fdb，单位是圈
+      motor->sum_pulse += *deffer;  //先用sum_pulse接受总脉冲数，再求motor_position_fdb，减小误差累积
+      motor->motor_position_fdb = motor->sum_pulse*1.0f / (PPR * GEAR_RATIO * 4.0f);  //计算position_fdb，单位是圈
 }
