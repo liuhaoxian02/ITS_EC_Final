@@ -59,6 +59,10 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define STBY_Pin GPIO_PIN_0
 #define STBY_GPIO_Port GPIOA
+#define AIN1_Pin GPIO_PIN_4
+#define AIN1_GPIO_Port GPIOA
+#define AIN2_Pin GPIO_PIN_5
+#define AIN2_GPIO_Port GPIOA
 #define DIR_Pin GPIO_PIN_12
 #define DIR_GPIO_Port GPIOB
 #define ENA_Pin GPIO_PIN_15

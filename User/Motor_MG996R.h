@@ -1,6 +1,7 @@
 #ifndef MOTOR_MG996R_H
 #define MOTOR_MG996R_H
     #include <stdint.h>
+    #include <main.h>
     
     typedef struct 
     {

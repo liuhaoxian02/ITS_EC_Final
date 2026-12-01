@@ -29,6 +29,7 @@
 #include "Motor_MG513.h"
 #include "Motor_MG996R.h"
 #include "Motor_Stepper.h"
+#include "app_task.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -63,6 +64,10 @@ volatile uint8_t read_count_20ms = 0;     //每20ms进行一次MG996R的运算
 
 //步进电机模块
 volatile uint8_t Stepper_count_gap = 0;   //半个脉动周期，电平跳变的时间
+
+//状态机模块
+volatile uint8_t stable_count_begin = 0;  //判断到达取货区开始标志
+volatile uint8_t stable_count_50ms = 0;   //判断到达取货区时间是否够50ms
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -114,10 +119,10 @@ int main(void)
   /* USER CODE BEGIN 2 */
   read_count_20ms = 0;
   Stepper_count_gap = 0;
+  stable_count_50ms = 0;
 
   //步进电机模块初始化和使能
-  Stepper_Init(&stepper);
-  Stepper_Enable();
+  Stepper_Init(&stepper); //这个init函数写的时候已经包含了enable
 
   //MG996R模块初始化和使能
   MG996R_Init(&MG996R);
@@ -127,12 +132,16 @@ int main(void)
   encoder_count_10ms = 0;
   stop_flag = 0; 
   MOTOR_Enable(&motor);
+
+  //状态机模块初始化
+  App_Task_Init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    App_Task_Run();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -224,6 +233,12 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef * htim)
     //步进电机检测
     Stepper_count_gap++;
     Stepper_Servo(&stepper, &Stepper_count_gap);
+
+    //判断到达取货区时间是否够50ms
+    if(stable_count_begin == 1)
+    {
+      stable_count_50ms++;
+    }
   }
 }
 /* USER CODE END 4 */

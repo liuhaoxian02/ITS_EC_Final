@@ -2,7 +2,6 @@
 #include "pid.h"
 #include <math.h>
 #include "tim.h"
-#include "gpio.h"
 #include <stdint.h>
 
 /*@brief:初始化motor结构体，在此调参*/

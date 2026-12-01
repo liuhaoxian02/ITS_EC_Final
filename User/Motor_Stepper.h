@@ -1,6 +1,8 @@
 #ifndef MOTOR_STEPPER_H
 #define MOTOR_STEPPER_H
     #include <stdint.h>
+    #include <main.h>
+    
     typedef struct 
     {
         volatile uint8_t direction;     //旋转的方向

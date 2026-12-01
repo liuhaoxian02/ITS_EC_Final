@@ -51,7 +51,7 @@ void MG996R_Revolve(MOTOR_MG996R * MG996R)
     __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, MG996R->crr_MG996R);
 }
 
-/*@brief:到达时返回uint8_t类型的1，没到达返回0*/
+/*@brief:判断是否到达目标位置*/
 uint8_t MG996R_IsArrive(MOTOR_MG996R * MG996R)
 {
     if(fabsf(MG996R->target_angle - MG996R->current_angle) <= 0.5f)

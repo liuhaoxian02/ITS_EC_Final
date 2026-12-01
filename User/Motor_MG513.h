@@ -4,6 +4,9 @@
 #define MOTOR_MG513_H
     #include <stdint.h>
     #include "pid.h"
+    #include <gpio.h>
+    #include <main.h>
+    
     typedef struct 
     {
         volatile uint8_t pid_flag;                  //pid控制标志，0表示不进行pid计算，1表示进行pid计算
