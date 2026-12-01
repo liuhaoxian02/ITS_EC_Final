@@ -26,6 +26,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <math.h>
+#include <stdio.h>
 #include "Motor_MG513.h"
 #include "Motor_MG996R.h"
 #include "Motor_Stepper.h"
