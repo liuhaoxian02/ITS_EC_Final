@@ -15,8 +15,8 @@ void MOTOR_Init(MOTOR_MG513 * motor)
     motor->motor_speed_fdb = 0.0f;
     motor->sum_pulse = 0;
     
-    PID_Param_Init(&motor->pid_position_control, 35.0f, 0.0f, 0.0f, 150.0f);
-    PID_Param_Init(&motor->pid_speed_control, 0.0f, 0.6f, 0.0f, 999.0f);
+    PID_Param_Init(&motor->pid_position_control, 40.0f, 0.0f, 0.0f, 150.0f);
+    PID_Param_Init(&motor->pid_speed_control, 2.0f, 0.15f, 0.0f, 999.0f);
 }
 
 /*@brief:开启定时器和定时器中断，
@@ -35,7 +35,7 @@ void MOTOR_Enable(MOTOR_MG513 * motor)
     motor->motor_position_fdb = 0.0f;   //钳位防止乱转
     motor->pid_flag = 1;
     
-    HAL_TIM_Encoder_Start(&htim2, TIM_CHANNEL_ALL);  //MG513编码器
+    HAL_TIM_Base_Start_IT(&htim2);  //MG513编码器
     HAL_TIM_Base_Start_IT(&htim4);  //开启1ms的定时器
     HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);   //pwm驱动MG513
 
@@ -89,15 +89,21 @@ void MOTOR_Position_Control(MOTOR_MG513 * motor)
     motor->pid_speed_control.fdb = (float)motor->motor_speed_fdb;
     PID_Calc_I(&motor->pid_speed_control);
 
-    if(motor->pid_speed_control.output >= 0)
+    float dead_zone = 20.0f; //死区阈值，视电机特性可调（比如 5~20）
+
+    if(motor->pid_speed_control.output > dead_zone)
     {
         MOTOR_SetDirection(1);  //目标速度大于0对应正转
         motor->motor_dutyfactor = (float)(motor->pid_speed_control.output);
     }
-    else
+    else if(motor->pid_speed_control.output < -dead_zone)
     {
         MOTOR_SetDirection(0);  //目标速度小于0对应反转
         motor->motor_dutyfactor = (float)(-motor->pid_speed_control.output);
+    }
+    else
+    {
+        motor->motor_dutyfactor = 0.0f;
     }
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, (uint32_t)motor->motor_dutyfactor);
 }
@@ -109,15 +115,21 @@ void MOTOR_Speed_Control(MOTOR_MG513 * motor)
     motor->pid_speed_control.fdb = (float)motor->motor_speed_fdb;
     PID_Calc_I(&motor->pid_speed_control);
     
-    if(motor->pid_speed_control.output >= 0)
+    float dead_zone = 10.0f; //死区阈值，视电机特性可调
+
+    if(motor->pid_speed_control.output > dead_zone)
     {
         MOTOR_SetDirection(1);  //输出速度大于0对应正转
         motor->motor_dutyfactor = (float)(motor->pid_speed_control.output);
     }
-    else
+    else if(motor->pid_speed_control.output < -dead_zone)
     {
         MOTOR_SetDirection(0);  //输出速度小于0对应反转
         motor->motor_dutyfactor = (float)(-motor->pid_speed_control.output);  //加上负号令其占空比为正值
+    }
+    else
+    {
+        motor->motor_dutyfactor = 0.0f;
     }
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, (uint32_t)motor->motor_dutyfactor);    //设置对应crr，调整占空比
 }
