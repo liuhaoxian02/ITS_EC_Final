@@ -18,7 +18,7 @@ void Stepper_Init(MOTOR_Stepper * motor)
 /*@brief:使能函数*/
 void Stepper_Enable()
 {
-    HAL_GPIO_WritePin(ENA_GPIO_Port, ENA_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(ENA_GPIO_Port, ENA_Pin, GPIO_PIN_RESET);
 }
 
 /*@brief:方向设置正反（1对应正转，0对应反转）*/
@@ -45,7 +45,7 @@ uint8_t Stepper_Servo(MOTOR_Stepper * motor, volatile uint8_t * stepper_count_ga
     
     if(target_steps <= 0) return 1;
     
-    if(HAL_GPIO_ReadPin(ENA_GPIO_Port, ENA_Pin) == GPIO_PIN_RESET)  //防止未使能
+    if(HAL_GPIO_ReadPin(ENA_GPIO_Port, ENA_Pin) == GPIO_PIN_SET)  //防止未使能
         Stepper_Enable();
     
     Stepper_Direct_Set(motor);  //进行方向设置
