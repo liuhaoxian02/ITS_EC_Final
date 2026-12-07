@@ -140,6 +140,10 @@ void MOTOR_Stop(MOTOR_MG513 * motor, volatile uint8_t * stop_flag)
     *stop_flag = 1;    //在定时器TIM4中进行扫描，当stop_flag为1时进行减速
     if(motor->pid_flag == 0) motor->pid_flag = 1;   //调整pid_flag的值为1，表示要进行pid运算
     motor->motor_speed_ref = 0.0f;  //增量式pid期望速度为0
+
+    PID_Reset(&motor->pid_speed_control);
+    motor->motor_dutyfactor = 0.0f;
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
 }
 
 /*@brief:使电机转向翻转*/

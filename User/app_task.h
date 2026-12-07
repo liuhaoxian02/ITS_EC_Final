@@ -23,7 +23,7 @@
 #define SERVO_INIT_ANGLE                    1.0f            //舵机初始/放货后复位角度（范围1.0~179.0°）
 
 //阶段一：底盘前进与步进上升同时进行 -> 到达固定位置停稳 -> 任务一二次上升 / 任务二舵机旋转抓取
-#define STAGE1_STEPPER_LIFT_ANGLE           150.0f          //起点与底盘前进同步上升的高度（步进相对角度°）
+#define STAGE1_STEPPER_LIFT_ANGLE           160.0f          //起点与底盘前进同步上升的高度（步进相对角度°）
 #define STAGE1_SERVO_ALIGN_ANGLE            1.0f            //起点舵机保持初始角不动（不能填179，否则会先转过去）
 #define STAGE1_HOOK_CARGO_TURNS             0.0f            //与上升同步前进到达的固定位置（圈数，0=只上升不前进）
 #define STAGE1_STEPPER_GRAB_ANGLE           0.0f            //任务一停稳后步进电机再次上升抓取的高度（°）
@@ -38,13 +38,13 @@
 #define TASK1_RETURN_BACK_TURNS             3.0f            //任务一后退返回起点的总圈数（填正数，代码自动取负反转）
 
 //任务二分支：前进同时下降（置物台比取物台低） -> 刹车到达 -> 下降放货 -> 舵机释放 -> 步进上升回位 -> 舵机与底盘同时返回
-#define TASK2_ADVANCE_TURNS                 2.4f            //勾住货物后加速前进到任务二置物区的圈数
+#define TASK2_ADVANCE_TURNS                 2.6f            //勾住货物后加速前进到任务二置物区的圈数
 #define TASK2_SERVO_OTHER_ANGLE             179.0f          //任务二停稳后舵机转到置物区那一边的角度（°）
 #define TASK2_STEPPER_TRANSIT_DOWN_ANGLE    30.0f           //任务二前进过程中步进同时下降的高度（°）
-#define TASK2_STEPPER_PLACE_DOWN_ANGLE      180.0f          //任务二刹车停稳后继续下降放置货物的高度（°）
+#define TASK2_STEPPER_PLACE_DOWN_ANGLE      185.0f          //任务二刹车停稳后继续下降放置货物的高度（°）
 #define TASK2_SERVO_RELEASE_ANGLE           90.0f           //任务二放货后舵机转到释放货物的角度（°）
 #define TASK2_STEPPER_RETURN_UP_ANGLE       180.0f          //任务二放货后步进电机上升回位的高度（°）
-#define TASK2_RETURN_BACK_TURNS             2.3f            //任务二后退返回起点的总圈数（填正数，代码自动取负反转）
+#define TASK2_RETURN_BACK_TURNS             2.5f            //任务二后退返回起点的总圈数（填正数，代码自动取负反转）
 
 //状态机状态枚举
 typedef enum
