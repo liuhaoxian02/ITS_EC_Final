@@ -149,7 +149,7 @@ int main(void)
     //                     2000,
     //                     &Stepper_count_gap);
 
-    MG996R.target_angle = 1;
+    // MG996R.target_angle = 1;
     /* USER CODE END 2 */
 
     /* Infinite loop */
@@ -228,7 +228,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
             {
                 if (stop_flag == 1) // 停止时进行减速
                 {
-                    MOTOR_Speed_Control(&motor);
+                    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0); // 停止中：直接断电，不再跑 PID
                 }
                 else // 不停止时正常串级pid进行速度控制
                 {
@@ -236,27 +236,15 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
                     // MOTOR_Speed_Control(&motor); //调速度环pid用
                 }
             }
-        }
 
-        // 检测是否需要刹车停止
-        if (stop_flag == 1)
-        {
-            if (fabsf(motor.motor_speed_fdb) <= 1.0f) // 先减速到固定速度再停止，防止抖动
-            {
-                MOTOR_Disable(&motor);
-                stop_flag = 0;
-            }
-        }
-
-        if (motor.pid_flag == 1)
-        {
+            // 检测是否需要刹车停止
             if (stop_flag == 1)
             {
-                __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0); // 停止中：直接断电，不再跑 PID
-            }
-            else
-            {
-                MOTOR_Position_Control(&motor);
+                if (fabsf(motor.motor_speed_fdb) <= 4.0f) // 先减速到固定速度再停止，防止抖动
+                {
+                    MOTOR_Disable(&motor);
+                    stop_flag = 0;
+                }
             }
         }
 

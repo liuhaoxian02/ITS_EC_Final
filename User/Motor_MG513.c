@@ -15,7 +15,7 @@ void MOTOR_Init(MOTOR_MG513 * motor)
     motor->motor_speed_fdb = 0.0f;
     motor->sum_pulse = 0;
     
-    PID_Param_Init(&motor->pid_position_control, 50.0f, 0.0f, 0.0f, 900.0f); //40
+    PID_Param_Init(&motor->pid_position_control, 150.0f, 0.0f, 0.0f, 900.0f); //50
     PID_Param_Init(&motor->pid_speed_control, 2.0f, 0.15f, 0.0f, 999.0f);
 }
 
@@ -81,6 +81,17 @@ void MOTOR_Disable(MOTOR_MG513 * motor)
 /*@brief:双环进行位置控制，位置pid的输出作为增量pid的理想速度*/
 void MOTOR_Position_Control(MOTOR_MG513 * motor)
 {
+    float pos_err = motor->motor_position_ref - motor->motor_position_fdb;   //位置误差（圈）
+    if(fabsf(pos_err) <= 0.03f && fabsf(motor->motor_speed_fdb) <= 4.0f)
+    {
+        motor->pid_speed_control.output   = 0.0f;   //清速度环累积
+        motor->pid_speed_control.error[0] = 0.0f;
+        motor->pid_speed_control.error[1] = 0.0f;
+        motor->motor_dutyfactor = 0.0f;
+        __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
+        return;
+    }
+
     motor->pid_position_control.ref = (float)motor->motor_position_ref; //把目标位置给位置式pid
     motor->pid_position_control.fdb = (float)motor->motor_position_fdb; //把编码器检测到的当前位置给位置式pid
     PID_Calc_P(&motor->pid_position_control);
