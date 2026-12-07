@@ -69,6 +69,8 @@ volatile uint8_t Stepper_count_gap = 0;   //半个脉动周期，电平跳变的
 //状态机模块
 volatile uint8_t stable_count_begin = 0;  //判断到达取货区开始标志
 volatile uint8_t stable_count_50ms = 0;   //判断到达取货区时间是否够50ms
+
+//测试
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -136,13 +138,37 @@ int main(void)
 
   //状态机模块初始化
   App_Task_Init();
+
+  //测试
+  // motor.motor_position_ref = 3;
+
+  // HAL_GPIO_WritePin(ENA_GPIO_Port, ENA_Pin, GPIO_PIN_SET);
+  // Stepper_Move(&stepper, 
+  //                     0, 
+  //                     90,  
+  //                     2000,
+  //                     &Stepper_count_gap);
+
+  MG996R.target_angle = 1;
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    // if(HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_13) == GPIO_PIN_RESET)
+    // {
+    //   HAL_Delay(20);
+    //   while(HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_13) == GPIO_PIN_RESET);
+    //   HAL_Delay(20);
+    //   motor.motor_position_ref = 2;
+    // }
+
+
     App_Task_Run();
+    
+    // printf("%f,%f,%f\r\n",(float)motor.motor_dutyfactor, (float)MG996R.current_angle, (float)MG996R.crr_MG996R);
+    // HAL_Delay(1);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -209,6 +235,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef * htim)
         else  //不停止时正常串级pid进行速度控制
         {
           MOTOR_Position_Control(&motor);
+          // MOTOR_Speed_Control(&motor); //调速度环pid用
         }
       }
     }
@@ -216,7 +243,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef * htim)
     //检测是否需要刹车停止
     if(stop_flag == 1)
     {
-      if(fabsf(motor.motor_speed_fdb) <= 2.0f)  //先减速到固定速度再停止，防止抖动
+      if(fabsf(motor.motor_speed_fdb) <= 1.0f)  //先减速到固定速度再停止，防止抖动
       {
         MOTOR_Disable(&motor);
         stop_flag = 0;

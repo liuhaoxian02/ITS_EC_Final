@@ -14,55 +14,64 @@
 //基础方向、速度与初始角度参数
 #define STEPPER_DIR_UP                      1               //步进电机上升方向（若与实际相反改为0）
 #define STEPPER_DIR_DOWN                    0               //步进电机下降方向
-#define STEPPER_DEFAULT_SPEED               150.0f          //步进电机常规升降速度（°/s，上限224）
-#define STEPPER_SLOW_SPEED                  60.0f           //步进电机缓缓下降速度（°/s，用于任务一）
+#define STEPPER_DEFAULT_SPEED               400.0f          //步进电机常规升降速度（°/s，上限224）
+#define STEPPER_SLOW_SPEED                  400.0f           //步进电机缓缓下降速度（°/s，用于任务一）
 
-#define CHASSIS_ALIGN_SPEED_RPM             45.0f           //阶段一缓慢前进对准时的底盘转速（rpm）
-#define CHASSIS_FAST_SPEED_RPM              120.0f          //勾住货物后加速前往置物区的底盘转速（rpm）
-#define CHASSIS_RETURN_SPEED_RPM            110.0f          //空载后退返回起点的底盘转速（rpm）
+#define CHASSIS_ALIGN_SPEED_RPM             800.0f           //阶段一缓慢前进对准时的底盘转速（rpm）
+#define CHASSIS_FAST_SPEED_RPM              800.0f          //勾住货物后加速前往置物区的底盘转速（rpm）
+#define CHASSIS_RETURN_SPEED_RPM            800.0f          //空载后退返回起点的底盘转速（rpm）
 #define SERVO_INIT_ANGLE                    1.0f            //舵机初始/放货后复位角度（范围1.0~179.0°）
 
-//阶段一：缓慢前进，同时上升和旋转钩子对准 -> 不停止直接撞上货物勾上
-#define STAGE1_STEPPER_LIFT_ANGLE           180.0f          //起点同步上升对准高度（步进相对角度°）
-#define STAGE1_SERVO_ALIGN_ANGLE            45.0f           //起点同步旋转对准角度（舵机角度°）
-#define STAGE1_HOOK_CARGO_TURNS             4.00f           //从起点缓慢前进直接撞上并勾住货物的总圈数
+//阶段一：底盘前进与步进上升同时进行 -> 到达固定位置停稳 -> 任务一二次上升 / 任务二舵机旋转抓取
+#define STAGE1_STEPPER_LIFT_ANGLE           150.0f          //起点与底盘前进同步上升的高度（步进相对角度°）
+#define STAGE1_SERVO_ALIGN_ANGLE            1.0f            //起点舵机保持初始角不动（不能填179，否则会先转过去）
+#define STAGE1_HOOK_CARGO_TURNS             0.0f            //与上升同步前进到达的固定位置（圈数，0=只上升不前进）
+#define STAGE1_STEPPER_GRAB_ANGLE           0.0f            //任务一停稳后步进电机再次上升抓取的高度（°）
 
-//任务一分支：保持固定角度缓缓下降 -> 刹车到达 -> 下降放货 -> 钩子回初始角 -> 后退同时步进上升
-#define TASK1_ADVANCE_TURNS                 5.50f           //勾住货物后加速前进到任务一置物区的圈数
+//任务一分支：保持固定角度缓缓下降 -> 刹车到达 -> 下降放货 -> 舵机释放 -> 步进上升回位 -> 舵机与底盘同时返回
+#define TASK1_ADVANCE_TURNS                 1.0f            //勾住货物后加速前进到任务一置物区的圈数
 #define TASK1_SERVO_HOLD_ANGLE              45.0f           //任务一前进过程中钩子保持的固定角度（°）
 #define TASK1_STEPPER_TRANSIT_DOWN_ANGLE    90.0f           //任务一前进过程中步进缓缓下降的高度（°）
 #define TASK1_STEPPER_PLACE_DOWN_ANGLE      270.0f          //任务一刹车停稳后继续下降放置货物的高度（°）
-#define TASK1_STEPPER_RETURN_UP_ANGLE       180.0f          //任务一后退返回时步进电机上升的高度（°）
-#define TASK1_RETURN_BACK_TURNS             9.50f           //任务一后退返回起点的总圈数（填正数，代码自动取负反转）
+#define TASK1_SERVO_RELEASE_ANGLE           90.0f           //任务一放货后舵机转到释放货物的角度（°）
+#define TASK1_STEPPER_RETURN_UP_ANGLE       180.0f          //任务一放货后步进电机上升回位的高度（°）
+#define TASK1_RETURN_BACK_TURNS             3.0f            //任务一后退返回起点的总圈数（填正数，代码自动取负反转）
 
-//任务二分支：边前进边旋转到另一边同时下降 -> 刹车到达 -> 下降放货 -> 钩子回初始角 -> 后退同时步进上升
-#define TASK2_ADVANCE_TURNS                 7.00f           //勾住货物后加速前进到任务二置物区的圈数
-#define TASK2_SERVO_OTHER_ANGLE             135.0f          //任务二前进过程中钩子旋转到另一边的固定角度（°）
-#define TASK2_STEPPER_TRANSIT_DOWN_ANGLE    90.0f           //任务二前进过程中步进同时下降的高度（°）
-#define TASK2_STEPPER_PLACE_DOWN_ANGLE      270.0f          //任务二刹车停稳后继续下降放置货物的高度（°）
-#define TASK2_STEPPER_RETURN_UP_ANGLE       180.0f          //任务二后退返回时步进电机上升的高度（°）
-#define TASK2_RETURN_BACK_TURNS             11.00f          //任务二后退返回起点的总圈数（填正数，代码自动取负反转）
+//任务二分支：前进同时下降（置物台比取物台低） -> 刹车到达 -> 下降放货 -> 舵机释放 -> 步进上升回位 -> 舵机与底盘同时返回
+#define TASK2_ADVANCE_TURNS                 2.4f            //勾住货物后加速前进到任务二置物区的圈数
+#define TASK2_SERVO_OTHER_ANGLE             179.0f          //任务二停稳后舵机转到置物区那一边的角度（°）
+#define TASK2_STEPPER_TRANSIT_DOWN_ANGLE    30.0f           //任务二前进过程中步进同时下降的高度（°）
+#define TASK2_STEPPER_PLACE_DOWN_ANGLE      180.0f          //任务二刹车停稳后继续下降放置货物的高度（°）
+#define TASK2_SERVO_RELEASE_ANGLE           90.0f           //任务二放货后舵机转到释放货物的角度（°）
+#define TASK2_STEPPER_RETURN_UP_ANGLE       180.0f          //任务二放货后步进电机上升回位的高度（°）
+#define TASK2_RETURN_BACK_TURNS             2.3f            //任务二后退返回起点的总圈数（填正数，代码自动取负反转）
 
 //状态机状态枚举
 typedef enum
 {
 STATE_WAIT_START = 0,               //空闲等待按键启动
 
-//公共前半段：对准并直接撞上勾货
-STATE_STAGE1_ALIGN_MOVE,            //阶段1a：缓慢前进，同时上升和旋转钩子对准
-STATE_STAGE1_HOOK_CARGO,            //阶段1b：对准后不停止，继续前进到达位置直接撞上勾住货物
+//公共前半段：上升+前进到固定位置停稳 -> 任务一二次上升 / 任务二舵机旋转抓取
+STATE_STAGE1_ALIGN_MOVE,            //阶段1a：步进上升与底盘前进同时进行，等待到达固定位置并停稳
+STATE_STAGE1_LIFT_UP,               //阶段1b（任务一）：停稳后步进电机再次上升，完成抓取
+STATE_STAGE1_SERVO_GRAB,            //阶段1b（任务二）：停稳后舵机旋转到取货角度，完成抓取
+STATE_STAGE1_HOOK_CARGO,            //阶段1c：货物已抓取，根据任务分支前往置物区
 
 //任务一分支
 STATE_TASK1_FAST_ADVANCE,           //任务1a：加速前进到置物区，同时钩子保持固定角度缓缓下降
 STATE_TASK1_BRAKE,                  //任务1b：到达置物区刹车停稳
 STATE_TASK1_PLACE_CARGO,            //任务1c：步进电机下降放置货物
-STATE_TASK1_RESET_SERVO,            //任务1d：放置后钩子旋转回去初始角度
+STATE_TASK1_SERVO_TURN,             //任务1d：放货后舵机转到释放角度，把钩子让开
+STATE_TASK1_LIFT_BACK,              //任务1e：步进电机上升回位（底盘与舵机保持不动）
+STATE_TASK1_RESET_SERVO,            //任务1f：舵机回初始角与底盘后退同时进行，全部到位后刹车
 
 //任务二分支
-STATE_TASK2_FAST_ADVANCE,           //任务2a：加速前进到置物区，同时旋转到另一边并下降
+STATE_TASK2_FAST_ADVANCE,           //任务2a：加速前进到置物区，同时步进下降（置物台比取物台低）
 STATE_TASK2_BRAKE,                  //任务2b：到达置物区刹车停稳
 STATE_TASK2_PLACE_CARGO,            //任务2c：步进电机下降放置货物
-STATE_TASK2_RESET_SERVO,            //任务2d：放置后钩子旋转回去初始角度
+STATE_TASK2_SERVO_TURN,             //任务2d：放货后舵机转到释放角度，把钩子让开
+STATE_TASK2_LIFT_BACK,              //任务2e：步进电机上升回位（底盘与舵机保持不动）
+STATE_TASK2_RESET_SERVO,            //任务2f：舵机回初始角与底盘后退同时进行，全部到位后刹车
 
 //公共收尾：后退返航
 STATE_RETURN_TO_ORIGIN,             //收尾a：后退返回起点，同时步进电机上升

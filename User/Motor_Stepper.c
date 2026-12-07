@@ -38,15 +38,12 @@ void Stepper_Direct_Set(MOTOR_Stepper * motor)
 uint8_t Stepper_Servo(MOTOR_Stepper * motor, volatile uint8_t * stepper_count_gap)
 {
     if(motor->speed <= 0) return 1; //速度边界判断
-    if(motor->speed >= 225.0f) motor->speed = 224.0f;
+    if(motor->speed >= 500.0f) motor->speed = 499.0f;
 
     uint16_t target_steps  = (uint16_t)(motor->target_angle * 4.0f / 1.8f + 0.5f);  //算得要走的步数和每一步之间对应的time_gap
     uint8_t  time_gap      = (uint8_t)(450.0f / (motor->speed * 2.0f) + 0.5f);
     
     if(target_steps <= 0) return 1;
-    
-    if(HAL_GPIO_ReadPin(ENA_GPIO_Port, ENA_Pin) == GPIO_PIN_SET)  //防止未使能
-        Stepper_Enable();
     
     Stepper_Direct_Set(motor);  //进行方向设置
 
@@ -87,6 +84,6 @@ void Stepper_Disable(MOTOR_Stepper * motor)
 {
     motor->target_angle = 0;    //清零目标角度和当前步数，为下一次启动作准备
     motor->current_steps = 0;
-    HAL_GPIO_WritePin(ENA_GPIO_Port, ENA_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(ENA_GPIO_Port, ENA_Pin, GPIO_PIN_SET);
     HAL_GPIO_WritePin(PUL_GPIO_Port, PUL_Pin, GPIO_PIN_RESET);
 }
