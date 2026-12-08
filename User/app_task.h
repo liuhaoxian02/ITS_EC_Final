@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-//板载按键引脚定义（按下为低电平）
+//板载按键引脚定义
 #define KEY_TASK2_PORT                      GPIOB
 #define KEY_TASK2_PIN                       GPIO_PIN_9      //SW2：任务二启动按键
 #define KEY_ESTOP_PORT                      GPIOB
@@ -19,12 +19,12 @@
 #define CHASSIS_RETURN_SPEED_RPM            800.0f          //空载后退返回起点的底盘转速（rpm）
 #define SERVO_INIT_ANGLE                    1.0f            //舵机初始/放货后复位角度（范围1.0~179.0°）
 
-//阶段一：底盘前进与步进上升同时进行 -> 到达固定位置停稳 -> 舵机旋转抓取
+//阶段一：底盘前进与步进上升同时进行，到达固定位置停稳，舵机旋转抓取
 #define STAGE1_STEPPER_LIFT_ANGLE           160.0f          //起点与底盘前进同步上升的高度（步进相对角度°）
 #define STAGE1_SERVO_ALIGN_ANGLE            1.0f            //起点舵机保持初始角不动
 #define STAGE1_HOOK_CARGO_TURNS             0.0f            //与上升同步前进到达的固定位置（圈数，0=只上升不前进）
 
-//任务二分支：前进同时下降（置物台比取物台低） -> 刹车到达 -> 下降放货 -> 舵机70°后延时 -> 步进上升与后退同时 -> 舵机回1°
+//任务二分支：前进同时下降（置物台比取物台低），刹车到达，下降放货，舵机70°后延时，步进上升与后退同时，舵机回1°
 #define TASK2_ADVANCE_TURNS                 2.4f            //勾住货物后加速前进到任务二置物区的圈数
 #define TASK2_SERVO_OTHER_ANGLE             179.0f          //任务二停稳后舵机转到置物区那一边的角度（°）
 #define TASK2_STEPPER_TRANSIT_DOWN_ANGLE    30.0f           //任务二前进过程中步进同时下降的高度（°）
@@ -39,7 +39,7 @@ typedef enum
 {
 STATE_WAIT_START = 0,               //空闲等待按键启动
 
-//公共前半段：上升+前进到固定位置停稳 -> 舵机旋转抓取
+//公共前半段：上升+前进到固定位置停稳，舵机旋转抓取
 STATE_STAGE1_ALIGN_MOVE,            //阶段1a：步进上升与底盘前进同时进行，等待到达固定位置并停稳
 STATE_STAGE1_SERVO_GRAB,            //阶段1b：停稳后舵机旋转到取货角度，完成抓取
 STATE_STAGE1_HOOK_CARGO,            //阶段1c：货物已抓取，加速前往置物区

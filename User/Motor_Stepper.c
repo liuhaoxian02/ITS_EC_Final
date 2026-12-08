@@ -8,7 +8,7 @@ void Stepper_Init(MOTOR_Stepper * motor)
 {
     motor->current_steps = 0;   //初始化参数
     motor->direction = 1;       
-    motor->speed = 1;   //防止除零风险
+    motor->speed = 1;   //防止除零
     motor->target_angle = 0;
 
     HAL_GPIO_WritePin(PUL_GPIO_Port, PUL_Pin, GPIO_PIN_RESET);  //设置PUL脚为低电平

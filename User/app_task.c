@@ -10,22 +10,22 @@ static TaskState_t current_state = STATE_WAIT_START; // 当前状态机状态
 //@brief:判断底盘MG513是否停稳到位（位置误差<=0.03圈且转速<=4rpm并持续50ms）/
 static uint8_t Chassis_IsArrived(void)
 {
-    float position_error = fabsf(motor.motor_position_ref - motor.motor_position_fdb); // 读取与目标位置的差值
-    float current_speed = fabsf(motor.motor_speed_fdb);                                // 读取当前速度
+    float position_error = fabsf(motor.motor_position_ref - motor.motor_position_fdb); //读取与目标位置的差值
+    float current_speed = fabsf(motor.motor_speed_fdb);                                //读取当前速度
 
     if (position_error <= 0.03f && current_speed <= 4.0f)
     {
         stable_count_begin = 1;
-        if (stable_count_50ms >= 50) // 当计时到50ms时标志着已经停稳到位
+        if (stable_count_50ms >= 50) //当计时到50ms时标志着已经停稳到位
         {
-            stable_count_50ms = 0; // 清零计数值和标志位
+            stable_count_50ms = 0; //清零计数值和标志位
             stable_count_begin = 0;
             return 1;
         }
     }
-    else // 还没停稳到达不做处理继续扫描等待
+    else //还没停稳到达不做处理继续扫描等待
     {
-        stable_count_50ms = 0; // 清零计数值和标志位
+        stable_count_50ms = 0; //清零计数值和标志位
         stable_count_begin = 0;
     }
 
@@ -36,7 +36,7 @@ static uint8_t Chassis_IsArrived(void)
 static uint8_t Stepper_IsArrived(void)
 {
     uint16_t target_steps = (uint16_t)(stepper.target_angle * 4.0f / 1.8f + 0.5f);
-    return ((uint16_t)(stepper.current_steps) >= target_steps) ? 1 : 0; // 到达时返回1，反之为0
+    return ((uint16_t)(stepper.current_steps) >= target_steps) ? 1 : 0; //到达时返回1，反之为0
 }
 
 //@brief:设置底盘位置环最高输出转速（rpm）/
@@ -45,19 +45,19 @@ static void Chassis_SetMaxSpeed(float max_rpm)
     motor.pid_position_control.outputMax = max_rpm;
 }
 
-//@brief:按键触发后复位三轴并启动阶段一：底盘前进与步进上升同时进行，到固定位置停稳后再抓取/
+//@brief:按键触发后启动阶段一：底盘前进与步进上升同时进行，到固定位置停稳后再抓取/
 static void Mission_Start(void)
 {
-    // 先清零目标位置再使能，防止二次启动用残留目标位置暴冲
+    //先清零目标位置再使能，防止二次启动用残留目标位置暴冲
     stop_flag = 0;
     stable_count_50ms = 0;
     stable_count_begin = 0;
-    servo_turn_begin = 0;   // 清掉上一次留下的舵机延时计时
+    servo_turn_begin = 0;   //清掉上一次留下的舵机延时计时
     servo_turn_count = 0;
     motor.motor_position_ref = 0.0f;
     MOTOR_Enable(&motor);
 
-    // 起点同时发起：步进上升 + 底盘缓慢前进（两者同时进行，互不等待），舵机保持初始角
+    //起点同时发起：步进上升 + 底盘缓慢前进（两者同时进行，互不等待），舵机保持初始角
     Stepper_Move(&stepper, STEPPER_DIR_UP, STAGE1_STEPPER_LIFT_ANGLE, STEPPER_DEFAULT_SPEED, &Stepper_count_gap);
 
     MG996R.target_angle = STAGE1_SERVO_ALIGN_ANGLE;
@@ -74,7 +74,7 @@ static void Mission_Start(void)
 //@brief:初始化状态为等待SW2按下启动/
 void App_Task_Init(void)
 {
-    current_state = STATE_WAIT_START; // 令当前状态为初始等待指令状态
+    current_state = STATE_WAIT_START; //令当前状态为初始等待指令状态
     servo_turn_begin = 0;
     servo_turn_count = 0;
 }
@@ -83,9 +83,9 @@ void App_Task_Init(void)
 void App_Emergency_Stop(void)
 {
     stop_flag = 0;
-    stable_count_50ms = 0; // 清零计数值和标志位
+    stable_count_50ms = 0; //清零计数值和标志位
     stable_count_begin = 0;
-    servo_turn_begin = 0;  // 停掉舵机延时计时
+    servo_turn_begin = 0;  //停掉舵机延时计时
     servo_turn_count = 0;
     MOTOR_Disable(&motor);
 
@@ -99,7 +99,7 @@ void App_Emergency_Stop(void)
 //@brief:状态机主调度切换函数/
 void App_Task_Run(void)
 {
-    // 急停按键SW3检测（优先级最高）
+    //急停按键SW3检测（优先级最高）
     if (HAL_GPIO_ReadPin(KEY_ESTOP_PORT, KEY_ESTOP_PIN) == GPIO_PIN_RESET)
     {
         HAL_Delay(20);
@@ -108,40 +108,39 @@ void App_Task_Run(void)
         return;
     }
 
-    // 时序逻辑
+    //时序逻辑
     switch (current_state)
     {
-    case STATE_WAIT_START: // 初始等待指令阶段
+    case STATE_WAIT_START: //初始等待指令阶段
         if (HAL_GPIO_ReadPin(KEY_TASK2_PORT, KEY_TASK2_PIN) == GPIO_PIN_RESET)
         {
             HAL_Delay(20);
             if (HAL_GPIO_ReadPin(KEY_TASK2_PORT, KEY_TASK2_PIN) == GPIO_PIN_RESET)
-                Mission_Start(); // 启动任务二
+                Mission_Start(); //启动任务二
         }
         break;
 
-    /*公共前半段：步进上升与底盘前进同时进行 -> 到达固定位置停稳 -> 抓取货物*/
-    case STATE_STAGE1_ALIGN_MOVE: // 阶段1a：步进上升与底盘前进同时进行，等待两者到达固定位置并停稳
+    case STATE_STAGE1_ALIGN_MOVE: //阶段1a：步进上升与底盘前进同时进行，等待两者到达固定位置并停稳
         if (Stepper_IsArrived() && Chassis_IsArrived() && MG996R_IsArrive(&MG996R))
         {
-            // 停稳后舵机旋转到取货角度直接取货物
+            //停稳后舵机旋转到取货角度直接取货物
             MG996R.target_angle = TASK2_SERVO_OTHER_ANGLE;
             current_state = STATE_STAGE1_SERVO_GRAB;
         }
         break;
 
-    case STATE_STAGE1_SERVO_GRAB: // 阶段1b：等待舵机旋转到取货角度，完成抓取
+    case STATE_STAGE1_SERVO_GRAB: //阶段1b：等待舵机旋转到取货角度，完成抓取
         if (MG996R_IsArrive(&MG996R))
         {
-            // 抓取完成，钩子已转到另一边
+            //抓取完成，钩子已转到另一边
             current_state = STATE_STAGE1_HOOK_CARGO;
         }
         break;
 
-    case STATE_STAGE1_HOOK_CARGO: // 阶段1c：货物已抓取，底盘仍停在固定位置，加速前往置物区
+    case STATE_STAGE1_HOOK_CARGO: //阶段1c：货物已抓取，底盘仍停在固定位置，加速前往置物区
         if (Chassis_IsArrived())
         {
-            // 加速前进到置物区，同时步进下降（置物台比取物台低）
+            //加速前进到置物区，同时步进下降（置物台比取物台低）
             Chassis_SetMaxSpeed(CHASSIS_FAST_SPEED_RPM);
             motor.motor_position_ref += TASK2_ADVANCE_TURNS;
             Stepper_Move(&stepper, STEPPER_DIR_DOWN, TASK2_STEPPER_TRANSIT_DOWN_ANGLE, STEPPER_DEFAULT_SPEED, &Stepper_count_gap);
@@ -149,29 +148,28 @@ void App_Task_Run(void)
         }
         break;
 
-    /*任务二分支*/
-    case STATE_TASK2_FAST_ADVANCE: // 任务2a：加速前进至置物区，同时步进下降（置物台比取物台低）
+    case STATE_TASK2_FAST_ADVANCE: //任务2a：加速前进至置物区，同时步进下降（置物台比取物台低）
         if (Chassis_IsArrived() && Stepper_IsArrived() && MG996R_IsArrive(&MG996R))
         {
-            // 到达置物区触发刹车
+            //到达置物区触发刹车
             MOTOR_Stop(&motor, &stop_flag);
             current_state = STATE_TASK2_BRAKE;
         }
         break;
 
-    case STATE_TASK2_BRAKE: // 任务2b：等待底盘刹车完全停稳
+    case STATE_TASK2_BRAKE: //任务2b：等待底盘刹车完全停稳
         if (stop_flag == 0 && motor.pid_flag == 0)
         {
-            // 刹车停稳后，步进电机第二次下降放置货物
+            //刹车停稳后，步进电机第二次下降放置货物
             Stepper_Move(&stepper, STEPPER_DIR_DOWN, TASK2_STEPPER_PLACE_DOWN_ANGLE, STEPPER_DEFAULT_SPEED, &Stepper_count_gap);
             current_state = STATE_TASK2_PLACE_CARGO;
         }
         break;
 
-    case STATE_TASK2_PLACE_CARGO: // 任务2c：步进电机第二次下降放置货物
+    case STATE_TASK2_PLACE_CARGO: //任务2c：步进电机第二次下降放置货物
         if (Stepper_IsArrived())
         {
-            // 放货完成，舵机转到释放角度，并启动 TIM4 里的 0.05s 延时计时
+            //放货完成，舵机转到释放角度，并启动 TIM4 里的 0.05s 延时计时
             MG996R.target_angle = TASK2_SERVO_RELEASE_ANGLE;
             servo_turn_count = 0;
             servo_turn_begin = 1;
@@ -182,7 +180,7 @@ void App_Task_Run(void)
     case STATE_TASK2_SERVO_TURN: // 任务2d：舵机正在转到释放角度，延时到后步进上升与小车后退同时启动
         if (servo_turn_count >= TASK2_RETURN_DELAY_MS)
         {
-            // 舵机开始旋转后 TASK2_RETURN_DELAY_MS：步进上升 + 小车后退 同时发起
+            //舵机开始旋转后TASK2_RETURN_DELAY_MS：步进上升+小车后退同时发起
             servo_turn_begin = 0;
             servo_turn_count = 0;
 
@@ -198,20 +196,19 @@ void App_Task_Run(void)
         }
         break;
 
-    case STATE_TASK2_LIFT_BACK: // 任务2e：一直检测步进电机上升，上升完成立即把舵机恢复到初始角
+    case STATE_TASK2_LIFT_BACK: //任务2e：一直检测步进电机上升，上升完成立即把舵机恢复到初始角
         if (Stepper_IsArrived())
         {
-            // 步进上升完成，舵机直接回 1°（不等它转完，小车继续后退）
+            //步进上升完成，舵机直接回 1°（不等它转完，小车继续后退）
             MG996R.target_angle = SERVO_INIT_ANGLE;
             current_state = STATE_RETURN_TO_ORIGIN;
         }
         break;
 
-    /*公共收尾：后退返回起点并刹车*/
     case STATE_RETURN_TO_ORIGIN: // 收尾a：后退返回起点
         if (Chassis_IsArrived() && Stepper_IsArrived())
         {
-            // 回到起点触发软刹车减速
+            //回到起点触发软刹车减速
             MOTOR_Stop(&motor, &stop_flag);
             current_state = STATE_BRAKE_AND_STOP;
         }

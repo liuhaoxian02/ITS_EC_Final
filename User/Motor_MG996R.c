@@ -40,11 +40,11 @@ void MG996R_Revolve(MOTOR_MG996R * MG996R)
     if(MG996R->target_angle >= 180.0f)
         MG996R->target_angle = 179.0f;
 
-    if(MG996R->target_angle - MG996R->current_angle >= 6.0f)    //距目标角度差值大于1.5°时一次只正转1.5°    
+    if(MG996R->target_angle - MG996R->current_angle >= 6.0f)    //距目标角度差值大于6°时一次只正转6°    
         MG996R->current_angle += 6.0f;    
-    else if(fabsf(MG996R->target_angle - MG996R->current_angle) <= 6.0f)    //距目标角度差值小于1.5°时直接转到目标位置
+    else if(fabsf(MG996R->target_angle - MG996R->current_angle) <= 6.0f)    //距目标角度差值小于6°时直接转到目标位置
         MG996R->current_angle = MG996R->target_angle;     
-    else    //距目标角度差值小于-1.5°时一次只反转1.5° 
+    else    //距目标角度差值小于-6°时一次只反转6° 
         MG996R->current_angle -= 6.0f;
     MG996R->crr_MG996R = (uint16_t)((100.0f/9.0f) * MG996R->current_angle + 500.5f);    //根据更新后的current_angle算得crr，此时arr为999
 
