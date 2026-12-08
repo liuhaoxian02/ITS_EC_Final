@@ -145,6 +145,14 @@ void App_Task_Run(void)
 
     /*任务二分支*/
     case STATE_TASK2_FAST_ADVANCE: // 任务2a：加速前进至置物区，同时步进下降（置物台比取物台低）
+    {
+        // 进入末段就把最高速度压下来，避免高速冲进目标点后再来回修正
+        float dist = fabsf(motor.motor_position_ref - motor.motor_position_fdb);
+        if (dist < 0.6f)
+        {
+            Chassis_SetMaxSpeed(CHASSIS_ARRIVE_SPEED_RPM);
+        }
+
         if (Chassis_IsArrived() && Stepper_IsArrived() && MG996R_IsArrive(&MG996R))
         {
             // 到达置物区触发刹车
@@ -152,6 +160,7 @@ void App_Task_Run(void)
             current_state = STATE_TASK2_BRAKE;
         }
         break;
+    }
 
     case STATE_TASK2_BRAKE: // 任务2b：等待底盘刹车完全停稳
         if (stop_flag == 0 && motor.pid_flag == 0)

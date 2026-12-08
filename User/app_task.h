@@ -10,13 +10,14 @@
 #define KEY_ESTOP_PIN                       GPIO_PIN_14     //SW3：全局急停按键
 
 //基础方向、速度与初始角度参数
+#define CHASSIS_ARRIVE_SPEED_RPM            30.0f           //末段接近目标时的限速（rpm）
 #define STEPPER_DIR_UP                      1               //步进电机上升方向（若与实际相反改为0）
 #define STEPPER_DIR_DOWN                    0               //步进电机下降方向
 #define STEPPER_DEFAULT_SPEED               400.0f          //步进电机常规升降速度（°/s，上限224）
 
-#define CHASSIS_ALIGN_SPEED_RPM             800.0f          //阶段一缓慢前进对准时的底盘转速（rpm）
-#define CHASSIS_FAST_SPEED_RPM              800.0f          //勾住货物后加速前往置物区的底盘转速（rpm）
-#define CHASSIS_RETURN_SPEED_RPM            800.0f          //空载后退返回起点的底盘转速（rpm）
+#define CHASSIS_ALIGN_SPEED_RPM             200.0f          //阶段一缓慢前进对准时的底盘转速（rpm）
+#define CHASSIS_FAST_SPEED_RPM              250.0f          //勾住货物后加速前往置物区的底盘转速（rpm）
+#define CHASSIS_RETURN_SPEED_RPM            200.0f          //空载后退返回起点的底盘转速（rpm）
 #define SERVO_INIT_ANGLE                    1.0f            //舵机初始/放货后复位角度（范围1.0~179.0°）
 
 //阶段一：底盘前进与步进上升同时进行 -> 到达固定位置停稳 -> 舵机旋转抓取
@@ -25,13 +26,13 @@
 #define STAGE1_HOOK_CARGO_TURNS             0.0f            //与上升同步前进到达的固定位置（圈数，0=只上升不前进）
 
 //任务二分支：前进同时下降（置物台比取物台低） -> 刹车到达 -> 下降放货 -> 舵机释放 -> 步进上升回位 -> 舵机与底盘同时返回
-#define TASK2_ADVANCE_TURNS                 2.6f            //勾住货物后加速前进到任务二置物区的圈数
+#define TASK2_ADVANCE_TURNS                 2.1f            //勾住货物后加速前进到任务二置物区的圈数
 #define TASK2_SERVO_OTHER_ANGLE             179.0f          //任务二停稳后舵机转到置物区那一边的角度（°）
 #define TASK2_STEPPER_TRANSIT_DOWN_ANGLE    30.0f           //任务二前进过程中步进同时下降的高度（°）
 #define TASK2_STEPPER_PLACE_DOWN_ANGLE      185.0f          //任务二刹车停稳后继续下降放置货物的高度（°）
 #define TASK2_SERVO_RELEASE_ANGLE           90.0f           //任务二放货后舵机转到释放货物的角度（°）
 #define TASK2_STEPPER_RETURN_UP_ANGLE       180.0f          //任务二放货后步进电机上升回位的高度（°）
-#define TASK2_RETURN_BACK_TURNS             2.5f            //任务二后退返回起点的总圈数（填正数，代码自动取负反转）
+#define TASK2_RETURN_BACK_TURNS             2.0f            //任务二后退返回起点的总圈数（填正数，代码自动取负反转）
 
 //状态机状态枚举
 typedef enum
