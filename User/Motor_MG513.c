@@ -15,7 +15,7 @@ void MOTOR_Init(MOTOR_MG513 * motor)
     motor->motor_speed_fdb = 0.0f;
     motor->sum_pulse = 0;
     
-    PID_Param_Init(&motor->pid_position_control, 150.0f, 0.0f, 0.0f, 900.0f); //50
+    PID_Param_Init(&motor->pid_position_control, 130.0f, 0.0f, 0.0f, 900.0f); 
     PID_Param_Init(&motor->pid_speed_control, 2.0f, 0.15f, 0.0f, 999.0f);
 }
 
