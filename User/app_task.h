@@ -10,14 +10,13 @@
 #define KEY_ESTOP_PIN                       GPIO_PIN_14     //SW3：全局急停按键
 
 //基础方向、速度与初始角度参数
-#define CHASSIS_ARRIVE_SPEED_RPM            30.0f           //末段接近目标时的限速（rpm）
 #define STEPPER_DIR_UP                      1               //步进电机上升方向（若与实际相反改为0）
 #define STEPPER_DIR_DOWN                    0               //步进电机下降方向
 #define STEPPER_DEFAULT_SPEED               400.0f          //步进电机常规升降速度（°/s，上限224）
 
-#define CHASSIS_ALIGN_SPEED_RPM             200.0f          //阶段一缓慢前进对准时的底盘转速（rpm）
-#define CHASSIS_FAST_SPEED_RPM              250.0f          //勾住货物后加速前往置物区的底盘转速（rpm）
-#define CHASSIS_RETURN_SPEED_RPM            200.0f          //空载后退返回起点的底盘转速（rpm）
+#define CHASSIS_ALIGN_SPEED_RPM             800.0f          //阶段一缓慢前进对准时的底盘转速（rpm）
+#define CHASSIS_FAST_SPEED_RPM              800.0f          //勾住货物后加速前往置物区的底盘转速（rpm）
+#define CHASSIS_RETURN_SPEED_RPM            800.0f          //空载后退返回起点的底盘转速（rpm）
 #define SERVO_INIT_ANGLE                    1.0f            //舵机初始/放货后复位角度（范围1.0~179.0°）
 
 //阶段一：底盘前进与步进上升同时进行 -> 到达固定位置停稳 -> 舵机旋转抓取
@@ -25,14 +24,15 @@
 #define STAGE1_SERVO_ALIGN_ANGLE            1.0f            //起点舵机保持初始角不动
 #define STAGE1_HOOK_CARGO_TURNS             0.0f            //与上升同步前进到达的固定位置（圈数，0=只上升不前进）
 
-//任务二分支：前进同时下降（置物台比取物台低） -> 刹车到达 -> 下降放货 -> 舵机释放 -> 步进上升回位 -> 舵机与底盘同时返回
-#define TASK2_ADVANCE_TURNS                 2.1f            //勾住货物后加速前进到任务二置物区的圈数
+//任务二分支：前进同时下降（置物台比取物台低） -> 刹车到达 -> 下降放货 -> 舵机70°后延时 -> 步进上升与后退同时 -> 舵机回1°
+#define TASK2_ADVANCE_TURNS                 2.4f            //勾住货物后加速前进到任务二置物区的圈数
 #define TASK2_SERVO_OTHER_ANGLE             179.0f          //任务二停稳后舵机转到置物区那一边的角度（°）
 #define TASK2_STEPPER_TRANSIT_DOWN_ANGLE    30.0f           //任务二前进过程中步进同时下降的高度（°）
 #define TASK2_STEPPER_PLACE_DOWN_ANGLE      185.0f          //任务二刹车停稳后继续下降放置货物的高度（°）
-#define TASK2_SERVO_RELEASE_ANGLE           90.0f           //任务二放货后舵机转到释放货物的角度（°）
+#define TASK2_SERVO_RELEASE_ANGLE           70.0f           //任务二放货后舵机转到的角度（°）
+#define TASK2_RETURN_DELAY_MS               50              //舵机开始旋转后延时多久启动步进上升与后退（ms）
 #define TASK2_STEPPER_RETURN_UP_ANGLE       180.0f          //任务二放货后步进电机上升回位的高度（°）
-#define TASK2_RETURN_BACK_TURNS             2.0f            //任务二后退返回起点的总圈数（填正数，代码自动取负反转）
+#define TASK2_RETURN_BACK_TURNS             2.3f            //任务二后退返回起点的总圈数（填正数，代码自动取负反转）
 
 //状态机状态枚举
 typedef enum
@@ -48,12 +48,11 @@ STATE_STAGE1_HOOK_CARGO,            //阶段1c：货物已抓取，加速前往�
 STATE_TASK2_FAST_ADVANCE,           //任务2a：加速前进到置物区，同时步进下降（置物台比取物台低）
 STATE_TASK2_BRAKE,                  //任务2b：到达置物区刹车停稳
 STATE_TASK2_PLACE_CARGO,            //任务2c：步进电机下降放置货物
-STATE_TASK2_SERVO_TURN,             //任务2d：放货后舵机转到释放角度，把钩子让开
-STATE_TASK2_LIFT_BACK,              //任务2e：步进电机上升回位（底盘与舵机保持不动）
-STATE_TASK2_RESET_SERVO,            //任务2f：舵机回初始角与底盘后退同时进行，全部到位后刹车
+STATE_TASK2_SERVO_TURN,             //任务2d：舵机转到释放角度，延时后步进上升与小车后退同时启动
+STATE_TASK2_LIFT_BACK,              //任务2e：等待步进电机上升完成，完成后舵机立即回初始角
 
 //公共收尾：后退返航
-STATE_RETURN_TO_ORIGIN,             //收尾a：后退返回起点，同时步进电机上升
+STATE_RETURN_TO_ORIGIN,             //收尾a：后退返回起点
 STATE_BRAKE_AND_STOP                //收尾b：回到起点刹车停稳结束
 
 
@@ -63,6 +62,8 @@ extern volatile uint8_t stable_count_50ms;  //判断到达目标区时间是否�
 extern volatile uint8_t stable_count_begin; //判断到达目标区开始标志
 extern volatile uint8_t stop_flag;          //main.c中定义，用来判断MG513是否正在减速
 extern volatile uint8_t Stepper_count_gap;  //main.c中定义，用来控制步进电机电平跳变的时间间隔
+extern volatile uint8_t servo_turn_begin;   //main.c中定义，舵机释放延时计时开始标志
+extern volatile uint8_t servo_turn_count;   //main.c中定义，舵机释放延时计数值（1ms/次）
 
 void App_Task_Init(void);
 void App_Task_Run(void);

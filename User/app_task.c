@@ -52,6 +52,8 @@ static void Mission_Start(void)
     stop_flag = 0;
     stable_count_50ms = 0;
     stable_count_begin = 0;
+    servo_turn_begin = 0;   // 清掉上一次留下的舵机延时计时
+    servo_turn_count = 0;
     motor.motor_position_ref = 0.0f;
     MOTOR_Enable(&motor);
 
@@ -73,6 +75,8 @@ static void Mission_Start(void)
 void App_Task_Init(void)
 {
     current_state = STATE_WAIT_START; // 令当前状态为初始等待指令状态
+    servo_turn_begin = 0;
+    servo_turn_count = 0;
 }
 
 //@brief:紧急停止函数，Disable三个电机/
@@ -81,6 +85,8 @@ void App_Emergency_Stop(void)
     stop_flag = 0;
     stable_count_50ms = 0; // 清零计数值和标志位
     stable_count_begin = 0;
+    servo_turn_begin = 0;  // 停掉舵机延时计时
+    servo_turn_count = 0;
     MOTOR_Disable(&motor);
 
     MG996R.target_angle = MG996R.current_angle;
@@ -145,14 +151,6 @@ void App_Task_Run(void)
 
     /*任务二分支*/
     case STATE_TASK2_FAST_ADVANCE: // 任务2a：加速前进至置物区，同时步进下降（置物台比取物台低）
-    {
-        // 进入末段就把最高速度压下来，避免高速冲进目标点后再来回修正
-        float dist = fabsf(motor.motor_position_ref - motor.motor_position_fdb);
-        if (dist < 0.6f)
-        {
-            Chassis_SetMaxSpeed(CHASSIS_ARRIVE_SPEED_RPM);
-        }
-
         if (Chassis_IsArrived() && Stepper_IsArrived() && MG996R_IsArrive(&MG996R))
         {
             // 到达置物区触发刹车
@@ -160,40 +158,35 @@ void App_Task_Run(void)
             current_state = STATE_TASK2_BRAKE;
         }
         break;
-    }
 
     case STATE_TASK2_BRAKE: // 任务2b：等待底盘刹车完全停稳
         if (stop_flag == 0 && motor.pid_flag == 0)
         {
-            // 刹车停稳后，步进电机下降放置货物
+            // 刹车停稳后，步进电机第二次下降放置货物
             Stepper_Move(&stepper, STEPPER_DIR_DOWN, TASK2_STEPPER_PLACE_DOWN_ANGLE, STEPPER_DEFAULT_SPEED, &Stepper_count_gap);
             current_state = STATE_TASK2_PLACE_CARGO;
         }
         break;
 
-    case STATE_TASK2_PLACE_CARGO: // 任务2c：步进电机下降放置货物
+    case STATE_TASK2_PLACE_CARGO: // 任务2c：步进电机第二次下降放置货物
         if (Stepper_IsArrived())
         {
-            // 放置完成，舵机转到释放角度把钩子让开（底盘保持不动）
+            // 放货完成，舵机转到释放角度，并启动 TIM4 里的 0.05s 延时计时
             MG996R.target_angle = TASK2_SERVO_RELEASE_ANGLE;
+            servo_turn_count = 0;
+            servo_turn_begin = 1;
             current_state = STATE_TASK2_SERVO_TURN;
         }
         break;
 
-    case STATE_TASK2_SERVO_TURN: // 任务2d：等待舵机转到释放角度后，步进电机开始上升回位
-        if (MG996R_IsArrive(&MG996R))
+    case STATE_TASK2_SERVO_TURN: // 任务2d：舵机正在转到释放角度，延时到后步进上升与小车后退同时启动
+        if (servo_turn_count >= TASK2_RETURN_DELAY_MS)
         {
-            // 舵机已让开，步进电机上升回位
-            Stepper_Move(&stepper, STEPPER_DIR_UP, TASK2_STEPPER_RETURN_UP_ANGLE, STEPPER_DEFAULT_SPEED, &Stepper_count_gap);
-            current_state = STATE_TASK2_LIFT_BACK;
-        }
-        break;
+            // 舵机开始旋转后 TASK2_RETURN_DELAY_MS：步进上升 + 小车后退 同时发起
+            servo_turn_begin = 0;
+            servo_turn_count = 0;
 
-    case STATE_TASK2_LIFT_BACK: // 任务2e：等待步进电机上升回位完成
-        if (Stepper_IsArrived())
-        {
-            // 步进上升完成，此时舵机回初始角与底盘后退同时启动
-            MG996R.target_angle = SERVO_INIT_ANGLE;
+            Stepper_Move(&stepper, STEPPER_DIR_UP, TASK2_STEPPER_RETURN_UP_ANGLE, STEPPER_DEFAULT_SPEED, &Stepper_count_gap);
 
             stop_flag = 0;
             motor.motor_position_ref = 0.0f;
@@ -201,20 +194,21 @@ void App_Task_Run(void)
             Chassis_SetMaxSpeed(CHASSIS_RETURN_SPEED_RPM);
             motor.motor_position_ref = -TASK2_RETURN_BACK_TURNS;
 
-            current_state = STATE_TASK2_RESET_SERVO;
+            current_state = STATE_TASK2_LIFT_BACK;
         }
         break;
 
-    case STATE_TASK2_RESET_SERVO: // 任务2f：舵机回初始角与底盘后退同时进行，两者都到位后进入刹车收尾
-        if (MG996R_IsArrive(&MG996R) && Chassis_IsArrived())
+    case STATE_TASK2_LIFT_BACK: // 任务2e：一直检测步进电机上升，上升完成立即把舵机恢复到初始角
+        if (Stepper_IsArrived())
         {
-            // 舵机已回初始角、底盘已退到起点
+            // 步进上升完成，舵机直接回 1°（不等它转完，小车继续后退）
+            MG996R.target_angle = SERVO_INIT_ANGLE;
             current_state = STATE_RETURN_TO_ORIGIN;
         }
         break;
 
     /*公共收尾：后退返回起点并刹车*/
-    case STATE_RETURN_TO_ORIGIN: // 收尾a：后退返回起点，同时步进电机上升
+    case STATE_RETURN_TO_ORIGIN: // 收尾a：后退返回起点
         if (Chassis_IsArrived() && Stepper_IsArrived())
         {
             // 回到起点触发软刹车减速

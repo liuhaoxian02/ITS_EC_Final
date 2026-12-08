@@ -70,6 +70,10 @@ volatile uint8_t Stepper_count_gap = 0; // 半个脉动周期，电平跳变的�
 volatile uint8_t stable_count_begin = 0; // 判断到达取货区开始标志
 volatile uint8_t stable_count_50ms = 0;  // 判断到达取货区时间是否够50ms
 
+//舵机释放延时模块（放货后舵机开始旋转，延时后小车后退）
+volatile uint8_t servo_turn_begin = 0;    //1=正在计时
+volatile uint8_t servo_turn_count = 0;    //每1ms加1，加到 TASK2_RETURN_DELAY_MS 触发后退
+
 // 测试
 /* USER CODE END PV */
 
@@ -264,6 +268,13 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
         if (stable_count_begin == 1)
         {
             stable_count_50ms++;
+            
+        }
+
+        // 舵机开始旋转后的延时计数（放货后延时让小车后退）
+        if (servo_turn_begin == 1)
+        {
+            servo_turn_count++;
         }
     }
 }
